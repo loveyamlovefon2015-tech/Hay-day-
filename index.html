@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ฟาร์มเรียนรู้ Hay Day — เศรษฐกิจพอเพียง & รายงาน ม.1 (ฉบับสมบูรณ์)</title>
+<style>
+  :root {
+    --panel: #fffdf5;
+    --wood: #8d5b32;
+    --wood-dark: #5c3a1e;
+    --green: #4caf50;
+    --green-dark: #2e7d32;
+    --gold: #f5b400;
+    --red: #d9534f;
+    --blue: #2b7bb9;
+    --text: #3a2b1d;
+    --border: #d8c39e;
+  }
+  * { box-sizing: border-box; font-family: "Noto Sans Thai", "Sarabun", system-ui, sans-serif; }
+  body { margin: 0; background: linear-gradient(180deg, #b8e9ff 0%, #e4f5c7 35%, #d6ecb0 100%); color: var(--text); min-height: 100vh; }
+  button { cursor: pointer; border: none; border-radius: 10px; padding: 8px 12px; font-weight: 600; transition: transform .08s, opacity .15s; }
+  button:active { transform: scale(.96); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Login Overlay */
+  #loginOverlay {
+    position: fixed; inset: 0; background: rgba(45, 30, 15, .68);
+    display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px;
+  }
+  .login-card {
+    background: var(--panel); border: 4px solid var(--wood); border-radius: 20px;
+    max-width: 460px; width: 100%; padding: 24px; text-align: center;
+    box-shadow: 0 14px 36px rgba(0,0,0,.3);
+  }
+  .login-card h1 { margin: 6px 0 4px; color: var(--wood-dark); font-size: 1.5rem; }
+  .login-card p { margin: 0 0 14px; font-size: .92rem; color: #66513c; }
+  .login-card input {
+    width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 10px;
+    border: 2px solid var(--border); font-size: 1rem;
+  }
+  .saved-list { margin-top: 12px; text-align: left; font-size: .85rem; }
+  .saved-chip {
+    display: inline-block; background: #f2e8cf; border: 1px solid var(--border);
+    border-radius: 999px; padding: 4px 10px; margin: 3px 4px 0 0; cursor: pointer;
+  }
+
+  /* Header */
+  header {
+    background: linear-gradient(180deg, #9c6739, #7a4b25); color: #fff;
+    padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 4px solid var(--wood-dark); position: sticky; top: 0; z-index: 50;
+  }
+  .brand { font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .86rem; }
+  .pill { background: rgba(0,0,0,.28); padding: 5px 10px; border-radius: 999px; display: flex; align-items: center; gap: 4px; }
+  .btn-sm { font-size: .8rem; padding: 6px 9px; }
+
+  /* Tabs */
+  nav {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 16px;
+    background: #f5ebd1; border-bottom: 2px solid var(--border);
+  }
+  nav button { background: #e8d8b4; color: var(--wood-dark); padding: 8px 13px; font-size: .9rem; }
+  nav button.active { background: var(--green); color: #fff; box-shadow: 0 2px 0 var(--green-dark); }
+
+  /* Main Container */
+  main { max-width: 1240px; margin: 0 auto; padding: 14px; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .card {
+    background: var(--panel); border: 2px solid var(--border); border-radius: 16px;
+    padding: 14px; margin-bottom: 14px; box-shadow: 0 3px 0 rgba(141,91,50,.15);
+  }
+  .card h2 { margin: 0 0 8px; font-size: 1.15rem; color: var(--wood-dark); }
+  .grid { display: grid; gap: 10px; }
+  .grid-2 { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+
+  /* Farm Plots */
+  .plots { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+  .plot {
+    background: #a47148; border: 3px solid #6f4518; border-radius: 14px;
+    min-height: 98px; padding: 8px; text-align: center; color: #fff; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    user-select: none;
+  }
+  .plot.ready { background: #5a9f45; border-color: #2e7d32; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+  .plot .emoji { font-size: 2rem; line-height: 1.1; }
+  .plot .label { font-size: .78rem; margin-top: 4px; font-weight: 600; }
+  .seed-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .seed-btn { background: #f2e8cf; color: var(--text); border: 2px solid var(--border); font-size: .8rem; padding: 5px 9px; }
+  .seed-btn.active { background: #ffe58f; border-color: #d48806; }
+
+  /* Animal Pen */
+  .pen {
+    background: repeating-linear-gradient(45deg, #c9e79d, #c9e79d 12px, #bede8f 12px, #bede8f 24px);
+    border: 4px solid #8d5b32; border-radius: 14px; padding: 10px; min-height: 110px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  }
+  .animal-unit {
+    background: rgba(255,255,255,.85); border: 2px solid #8d5b32; border-radius: 12px;
+    padding: 6px 8px; text-align: center; min-width: 78px;
+  }
+  .animal-unit .a-em { font-size: 1.8rem; }
+  .animal-unit .a-nm { font-size: .74rem; font-weight: 700; }
+
+  /* Boxes & Buttons */
+  .item-box {
+    background: #fcf6e5; border: 2px solid var(--border); border-radius: 12px;
+    padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  }
+  .item-top { display: flex; align-items: center; gap: 8px; }
+  .item-top .big { font-size: 1.8rem; }
+  .muted { font-size: .8rem; color: #6c584c; }
+  .btn-green { background: var(--green); color: #fff; }
+  .btn-gold { background: var(--gold); color: #3a2b1d; }
+  .btn-blue { background: var(--blue); color: #fff; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-light { background: #f2e8cf; color: var(--wood-dark); }
+
+  /* Ledger Table */
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+  th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; }
+  th { background: #f2e8cf; color: var(--wood-dark); }
+  .inc { color: #2e7d32; font-weight: 700; }
+  .exp { color: #c93b36; font-weight: 700; }
+
+  /* Sufficiency Meters */
+  .meter { background: #e8e0cf; border-radius: 999px; height: 12px; overflow: hidden; margin-top: 4px; }
+  .meter-fill { background: var(--green); height: 100%; transition: width .3s; }
+
+  /* Report Workshop */
+  .report-grid { display: grid; gap: 10px; }
+  .report-grid label { font-weight: 700; font-size: .92rem; display: block; margin-bottom: 4px; color: var(--wood-dark); }
+  .report-grid input, .report-grid textarea {
+    width: 100%; border: 2px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: .92rem;
+  }
+  .report-grid textarea { min-height: 78px; resize: vertical; }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: #3a2b1d; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 1000;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Print View */
+  #printArea { display: none; }
+  @media print {
+    body * { visibility: hidden; }
+    #printArea, #printArea * { visibility: visible; }
+    #printArea {
+      display: block !important; position: absolute; left: 0; top: 0; width: 100%;
+      padding: 28px; background: #fff; color: #000; font-size: 13pt; line-height: 1.6;
+    }
+    .page-break { page-break-before: always; }
+    #printArea table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    #printArea th, #printArea td { border: 1px solid #444; padding: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Modal -->
+<div id="loginOverlay">
+  <div class="login-card">
+    <div style="font-size:2.6rem;">🏡🌾🐮📚</div>
+    <h1>ฟาร์มเรียนรู้ Hay Day</h1>
+    <p>บูรณาการ <b>เศรษฐกิจพอเพียง (3 ห่วง 2 เงื่อนไข 4 มิติ)</b><br>กับวิชาภาษาไทย ม.1 เรื่องการเขียนรายงานการค้นคว้า</p>
+    <input id="loginName" type="text" placeholder="ชื่อนักเรียน / ชื่อฟาร์ม (เช่น น้องมิ้นต์ ม.1/2)" />
+    <input id="loginPin" type="password" maxlength="6" placeholder="รหัส PIN (ไม่บังคับ)" />
+    <button class="btn-green" style="width:100%; margin-top:8px; padding:10px;" onclick="loginFarm()">เข้าสู่ฟาร์มของฉัน</button>
+    <div class="saved-list" id="savedProfiles"></div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="brand">🌾 <span id="hdrFarmName">ฟาร์มเรียนรู้</span></div>
+  <div class="stats">
+    <div class="pill">🪙 <span id="hdrCoins">0</span></div>
+    <div class="pill">⭐ Lv.<span id="hdrLevel">1</span> (<span id="hdrExp">0</span>)</div>
+    <div class="pill">📚 <span id="hdrLessons">0</span>/10</div>
+    <button class="btn-light btn-sm" onclick="exportSave()" title="บันทึกไฟล์เซฟไว้ย้ายเครื่อง">⬇️ เซฟไฟล์</button>
+    <button class="btn-light btn-sm" onclick="document.getElementById('importFile').click()" title="นำเข้าไฟล์เซฟ">⬆️ นำเข้า</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importSave(event)" />
+    <button class="btn-light btn-sm" onclick="switchUser()">สลับผู้เล่น</button>
+    <button class="btn-red btn-sm" onclick="resetCurrentFarm()">รีเซ็ตฟาร์ม</button>
+  </div>
+</header>
+
+<!-- Navigation -->
+<nav>
+  <button class="active" data-tab="farm" onclick="openTab('farm')">🌱 แปลงผัก/ผลไม้ (20)</button>
+  <button data-tab="animals" onclick="openTab('animals')">🐮 คอกสัตว์ & ออกลูก</button>
+  <button data-tab="factory" onclick="openTab('factory')">🏭 โรงแปรรูป</button>
+  <button data-tab="orders" onclick="openTab('orders')">🚚 รถส่งของชุมชน</button>
+  <button data-tab="market" onclick="openTab('market')">🛒 ตลาด & คลัง</button>
+  <button data-tab="ledger" onclick="openTab('ledger')">📒 บัญชี & พอเพียง</button>
+  <button data-tab="lessons" onclick="openTab('lessons')">📚 บทเรียน ม.1 (10)</button>
+  <button data-tab="report" onclick="openTab('report')">📝 เขียนรายงาน PDF</button>
+</nav>
+
+<main>
+  <!-- 1. FARM -->
+  <section id="tab-farm" class="section active">
+    <div class="card">
+      <h2>🌱 แปลงปลูกผัก 12 ชนิด และผลไม้ 8 ชนิด (รวม 20 ชนิด)</h2>
+      <p class="muted" style="margin-top:0;">เลือกเมล็ดพันธุ์ด้านล่างแล้วแตะที่แปลงดินว่างเพื่อปลูก เมื่อขึ้นสีเขียวแล้วแตะเก็บเกี่ยวได้เลย</p>
+      <div class="seed-bar" id="seedBar"></div>
+      <div class="plots" id="plotsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 2. ANIMALS -->
+  <section id="tab-animals" class="section">
+    <div class="card">
+      <h2>🐮 คอกสัตว์ของฉัน (มีตัวตน • ให้อาหาร • ผสมพันธุ์ออกลูกขายได้)</h2>
+      <p class="muted" style="margin-top:0;">เมื่อมีสัตว์ชนิดเดียวกันอย่างน้อย 2 ตัว สามารถกด <b>“ผสมพันธุ์”</b> เพื่อออกลูกสัตว์และนำไปขายสร้างรายได้ได้!</p>
+      <div class="pen" id="animalPenView"></div>
+    </div>
+    <div class="card">
+      <h2>🏠 จัดการคอกสัตว์ & ซื้อเพิ่ม</h2>
+      <div class="grid grid-3" id="animalsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 3. FACTORY -->
+  <section id="tab-factory" class="section">
+    <div class="card">
+      <h2>🏭 โรงแปรรูปเพิ่มมูลค่า (โรงสี • เบเกอรี่ • โรงครัว)</h2>
+      <p class="muted" style="margin-top:0;">นำวัตถุดิบจากแปลงผัก/ผลไม้และคอกสัตว์มาแปรรูป เพื่อขายได้ราคาสูงขึ้นตามหลักมีเหตุผล</p>
+      <div class="grid grid-3" id="factoryGrid"></div>
+    </div>
+  </section>
+
+  <!-- 4. ORDERS -->
+  <section id="tab-orders" class="section">
+    <div class="card">
+      <h2>🚚 กระดานรถส่งของชุมชน (Truck Orders)</h2>
+      <p class="muted" style="margin-top:0;">ส่งออเดอร์สำเร็จรับเหรียญ, EXP และ <b>ปลดล็อกบทเรียนภาษาไทย ม.1</b></p>
+      <div class="grid grid-3" id="ordersGrid"></div>
+    </div>
+  </section>
+
+  <!-- 5. MARKET & INVENTORY -->
+  <section id="tab-market" class="section">
+    <div class="card">
+      <h2>🛒 ตลาดชุมชน — ซื้อเมล็ดพันธุ์ / อาหารสัตว์</h2>
+      <div class="grid grid-4" id="buyGrid"></div>
+    </div>
+    <div class="card">
+      <h2>🧺 คลังสินค้าของฉัน — ขายผลผลิต / ของแปรรูป</h2>
+      <div class="grid grid-4" id="sellGrid"></div>
+    </div>
+  </section>
+
+  <!-- 6. LEDGER & SUFFICIENCY ECONOMY -->
+  <section id="tab-ledger" class="section">
+    <div class="grid grid-2">
+      <div class="card">
+        <h2>📒 สรุปบัญชีรายรับ–รายจ่าย</h2>
+        <div class="grid grid-3">
+          <div class="item-box"><span class="muted">รายรับรวม</span><strong class="inc" id="sumInc">0</strong></div>
+          <div class="item-box"><span class="muted">รายจ่ายรวม</span><strong class="exp" id="sumExp">0</strong></div>
+          <div class="item-box"><span class="muted">กำไรสุทธิ</span><strong id="sumNet">0</strong></div>
+        </div>
+        <div style="margin-top:12px; max-height:320px; overflow:auto;">
+          <table>
+            <thead><tr><th>เวลา</th><th>รายการ</th><th>ประเภท</th><th>จำนวน</th></tr></thead>
+            <tbody id="ledgerBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>🌿 ประเมินหลักปรัชญาเศรษฐกิจพอเพียง (3 ห่วง 2 เงื่อนไข 4 มิติ)</h2>
+        <div id="sufPanel"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. LESSONS -->
+  <section id="tab-lessons" class="section">
+    <div class="card">
+      <h2>📚 บทเรียนภาษาไทย ม.1: การเขียนรายงานจากการศึกษาค้นคว้า (10 บท)</h2>
+      <p class="muted" style="margin-top:0;">ส่งออเดอร์รถชุมชนเพื่อปลดล็อกความรู้ทีละบท</p>
+      <div class="grid grid-2" id="lessonsGrid"></div>
+    </div>
+  </section>
+
+  <!-- 8. REPORT WORKSHOP -->
+  <section id="tab-report" class="section">
+    <div class="card">
+      <h2>📝 เวิร์กชอปเขียนรายงานฉบับสมบูรณ์ ม.1 (กรอกตามขั้นตอน)</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+        <button class="btn-blue" onclick="autoFillReport()">📥 ดึงสรุปรายรับ–รายจ่าย & เศรษฐกิจพอเพียงใส่รายงาน</button>
+        <button class="btn-green" onclick="printReport()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+      </div>
+      <div class="report-grid">
+        <div><label>1. ชื่อเรื่องรายงาน (หน้าปก)</label><input id="rpTitle" oninput="saveReportField()" placeholder="เช่น รายงานเรื่อง การบริหารฟาร์มเรียนรู้ตามหลักปรัชญาเศรษฐกิจพอเพียง" /></div>
+        <div><label>2. ผู้จัดทำ / ชั้น / เลขที่ / ครูผู้สอน</label><input id="rpAuthor" oninput="saveReportField()" placeholder="ด.ช./ด.ญ. ... ชั้น ม.1/... เลขที่ ... เสนอ คุณครู..." /></div>
+        <div><label>3. คำนำ</label><textarea id="rpPreface" oninput="saveReportField()" placeholder="บอกวัตถุประสงค์ ขอบเขต และคำขอบคุณผู้สนับสนุน"></textarea></div>
+        <div><label>4. สารบัญ</label><textarea id="rpToc" oninput="saveReportField()" placeholder="คำนำ ... ก&#10;สารบัญ ... ข&#10;บทที่ 1 ... 1&#10;บทที่ 2 ... 2"></textarea></div>
+        <div><label>5. ที่มาและความสำคัญ / วัตถุประสงค์</label><textarea id="rpObj" oninput="saveReportField()" placeholder="เหตุใดจึงศึกษาเรื่องนี้ และต้องการรู้อะไรบ้าง"></textarea></div>
+        <div><label>6. เนื้อหา / ผลการทดลองทำฟาร์ม</label><textarea id="rpBody" oninput="saveReportField()" style="min-height:130px;"></textarea></div>
+        <div><label>7. การเชื่อมโยงหลักปรัชญาเศรษฐกิจพอเพียง (3 ห่วง 2 เงื่อนไข 4 มิติ)</label><textarea id="rpSuf" oninput="saveReportField()" style="min-height:110px;"></textarea></div>
+        <div><label>8. สรุปผลและข้อเสนอแนะ</label><textarea id="rpConclusion" oninput="saveReportField()"></textarea></div>
+        <div><label>9. บรรณานุกรม</label><textarea id="rpBib" oninput="saveReportField()" placeholder="ชื่อผู้แต่ง. (ปี). ชื่อหนังสือ/บทความ. สำนักพิมพ์หรือเว็บไซต์."></textarea></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="printArea"></div>
+<div id="toast"></div>
+
+<script>
+/* ---------------- DATA (12 VEG + 8 FRUIT = 20) ---------------- */
+const CROPS = [
+  // ผัก 12 ชนิด
+  { id:'wheat', name:'ข้าวสาลี', e:'🌾', type:'ผัก/ธัญพืช', seedCost:4, sell:8, growSec:4 },
+  { id:'corn', name:'ข้าวโพด', e:'🌽', type:'ผัก/ธัญพืช', seedCost:5, sell:10, growSec:5 },
+  { id:'carrot', name:'แครอท', e:'🥕', type:'ผัก', seedCost:5, sell:11, growSec:5 },
+  { id:'tomato', name:'มะเขือเทศ', e:'🍅', type:'ผัก', seedCost:7, sell:14, growSec:6 },
+  { id:'lettuce', name:'ผักกาด', e:'🥬', type:'ผัก', seedCost:6, sell:12, growSec:5 },
+  { id:'pumpkin', name:'ฟักทอง', e:'🎃', type:'ผัก', seedCost:10, sell:21, growSec:8 },
+  { id:'cucumber', name:'แตงกวา', e:'🥒', type:'ผัก', seedCost:6, sell:13, growSec:6 },
+  { id:'chili', name:'พริก', e:'🌶️', type:'ผัก', seedCost:7, sell:15, growSec:6 },
+  { id:'eggplant', name:'มะเขือยาว', e:'🍆', type:'ผัก', seedCost:8, sell:17, growSec:7 },
+  { id:'broccoli', name:'บรอกโคลี', e:'🥦', type:'ผัก', seedCost:9, sell:19, growSec:7 },
+  { id:'potato', name:'มันฝรั่ง', e:'🥔', type:'ผัก', seedCost:6, sell:13, growSec:6 },
+  { id:'garlic', name:'กระเทียม', e:'🧄', type:'ผัก', seedCost:7, sell:15, growSec:6 },
+  // ผลไม้ 8 ชนิด
+  { id:'strawberry', name:'สตรอว์เบอร์รี', e:'🍓', type:'ผลไม้', seedCost:9, sell:19, growSec:7 },
+  { id:'melon', name:'เมลอน', e:'🍈', type:'ผลไม้', seedCost:12, sell:26, growSec:8 },
+  { id:'pineapple', name:'สับปะรด', e:'🍍', type:'ผลไม้', seedCost:14, sell:30, growSec:9 },
+  { id:'watermelon', name:'แตงโม', e:'🍉', type:'ผลไม้', seedCost:13, sell:28, growSec:9 },
+  { id:'banana', name:'กล้วย', e:'🍌', type:'ผลไม้', seedCost:8, sell:18, growSec:6 },
+  { id:'mango', name:'มะม่วง', e:'🥭', type:'ผลไม้', seedCost:11, sell:24, growSec:8 },
+  { id:'orange', name:'ส้ม', e:'🍊', type:'ผลไม้', seedCost:10, sell:22, growSec:7 },
+  { id:'grape', name:'องุ่น', e:'🍇', type:'ผลไม้', seedCost:12, sell:27, growSec:8 }
+];
+
+const ANIMALS = [
+  { id:'chicken', name:'ไก่', babyName:'ลูกเจี๊ยบ', babyE:'🐥', e:'🐔', buy:45, babySell:30, prod:'egg', prodName:'ไข่ไก่', prodE:'🥚', prodSell:12, timeSec:6 },
+  { id:'duck', name:'เป็ด', babyName:'ลูกเป็ด', babyE:'🐤', e:'🦆', buy:55, babySell:36, prod:'duck_egg', prodName:'ไข่เป็ด', prodE:'🪺', prodSell:14, timeSec:7 },
+  { id:'pig', name:'หมู', babyName:'ลูกหมู', babyE:'🐽', e:'🐖', buy:75, babySell:50, prod:'pork', prodName:'เนื้อหมู', prodE:'🥓', prodSell:20, timeSec:8 },
+  { id:'sheep', name:'แกะ', babyName:'ลูกแกะ', babyE:'🐑', e:'🐑', buy:90, babySell:60, prod:'wool', prodName:'ขนแกะ', prodE:'🧶', prodSell:22, timeSec:9 },
+  { id:'goat', name:'แพะ', babyName:'ลูกแพะ', babyE:'🐐', e:'🐐', buy:95, babySell:65, prod:'goat_milk', prodName:'นมแพะ', prodE:'🥛', prodSell:24, timeSec:9 },
+  { id:'cow', name:'วัว', babyName:'ลูกวัว', babyE:'🐮', e:'🐄', buy:110, babySell:75, prod:'milk', prodName:'นมวัว', prodE:'🍼', prodSell:26, timeSec:10 }
+];
+
+const RECIPES = [
+  { id:'feed', mill:'โรงสี', name:'อาหารสัตว์', e:'🌾', sell:6, req:{ wheat:1, corn:1 } },
+  { id:'bread', mill:'เบเกอรี่', name:'ขนมปังหอม', e:'🍞', sell:24, req:{ wheat:2 } },
+  { id:'popcorn', mill:'เบเกอรี่', name:'ข้าวโพดคั่ว', e:'🍿', sell:26, req:{ corn:2 } },
+  { id:'salad', mill:'เบเกอรี่', name:'สลัดผักรวม', e:'🥗', sell:38, req:{ lettuce:1, tomato:1, cucumber:1 } },
+  { id:'fries', mill:'เบเกอรี่', name:'มันฝรั่งอบ', e:'🍟', sell:30, req:{ potato:2 } },
+  { id:'jam', mill:'โรงครัว', name:'แยมสตรอว์เบอร์รี', e:'🫙', sell:44, req:{ strawberry:2 } },
+  { id:'soup', mill:'โรงครัว', name:'ซุปฟักทอง', e:'🍲', sell:50, req:{ pumpkin:1, milk:1 } },
+  { id:'cheese', mill:'โรงครัว', name:'ชีสสด', e:'🧀', sell:54, req:{ milk:2 } },
+  { id:'pie', mill:'เบเกอรี่', name:'พายสับปะรด', e:'🥧', sell:62, req:{ pineapple:1, wheat:1, egg:1 } },
+  { id:'juice', mill:'โรงครัว', name:'น้ำเมลอนปั่น', e:'🧃', sell:58, req:{ melon:1, goat_milk:1 } },
+  { id:'smoothie', mill:'โรงครัว', name:'สมูทตี้มะม่วง', e:'🥤', sell:52, req:{ mango:1, banana:1 } },
+  { id:'orange_juice', mill:'โรงครัว', name:'น้ำส้มคั้น', e:'🍹', sell:46, req:{ orange:2 } }
+];
+
+const LESSONS = [
+  { t:'บทที่ 1: ความหมายของรายงาน', d:'รายงานจากการศึกษาค้นคว้า คือ งานเขียนที่นำเสนอข้อมูลจากการสืบค้นอย่างเป็นระบบ มีหลักฐานอ้างอิงชัดเจน' },
+  { t:'บทที่ 2: การเลือกหัวข้อเรื่อง', d:'ควรเลือกหัวข้อที่สนใจ มีข้อมูลเพียงพอ และเหมาะสมกับระดับชั้น ม.1 เช่น เรื่องเศรษฐกิจพอเพียงในฟาร์ม' },
+  { t:'บทที่ 3: การวางโครงเรื่อง', d:'แบ่งหัวข้อใหญ่–หัวข้อย่อยก่อนลงมือเขียน ช่วยให้เนื้อหาไม่หลุดประเด็นและเรียงลำดับความคิดได้ดี' },
+  { t:'บทที่ 4: การสืบค้นแหล่งข้อมูล', d:'เลือกแหล่งที่น่าเชื่อถือ เช่น หนังสือเรียน ห้องสมุด เว็บไซต์ทางการ หรือการบันทึกผลจากประสบการณ์จริง' },
+  { t:'บทที่ 5: หน้าปกและส่วนนำ', d:'หน้าปกประกอบด้วย ชื่อเรื่อง ผู้จัดทำ เสนอ วิชา ภาคเรียน และชื่อโรงเรียน ตามด้วยคำนำและสารบัญ' },
+  { t:'บทที่ 6: การเขียนคำนำ', d:'บอกวัตถุประสงค์ของการทำรายงาน ขอบเขตเนื้อหา และกล่าวขอบคุณผู้ให้ข้อมูล ปิดท้ายด้วยชื่อผู้จัดทำและวันที่' },
+  { t:'บทที่ 7: การเขียนสารบัญ', d:'ระบุลำดับหัวข้อและเลขหน้าให้ตรงกับเนื้อหาจริง เพื่อให้ผู้อ่านเปิดค้นข้อมูลได้สะดวกรวดเร็ว' },
+  { t:'บทที่ 8: การเขียนเนื้อหา', d:'ใช้ภาษาสุภาพ กะทัดรัด เรียบเรียงด้วยภาษาของตนเอง ไม่คัดลอกมาทั้งหมด พร้อมใส่ตาราง/ข้อมูลประกอบได้' },
+  { t:'บทที่ 9: สรุปผลและข้อเสนอแนะ', d:'สรุปประเด็นสำคัญที่ค้นพบทั้งหมดสั้นๆ และเสนอแนวทางการนำไปใช้ประโยชน์ในชีวิตประจำวัน' },
+  { t:'บทที่ 10: บรรณานุกรม', d:'รวบรวมรายชื่อหนังสือ เว็บไซต์ หรือแหล่งอ้างอิงทั้งหมด เรียงตามลำดับตัวอักษร เพื่อแสดงความซื่อสัตย์ทางวิชาการ' }
+];
+
+const ITEM_META = {};
+CROPS.forEach(c => ITEM_META[c.id] = { name:c.name, e:c.e, sell:c.sell });
+ANIMALS.forEach(a => ITEM_META[a.prod] = { name:a.prodName, e:a.prodE, sell:a.prodSell });
+RECIPES.forEach(r => ITEM_META[r.id] = { name:r.name, e:r.e, sell:r.sell });
+
+/* ---------------- STATE & STORAGE ---------------- */
+let currentUserKey = null;
+let state = null;
+let selectedSeed = 'wheat';
+let timerId = null;
+
+function defaultState(name) {
+  const seeds = {};
+  CROPS.forEach((c, i) => seeds[c.id] = i < 5 ? 3 : 1);
+  return {
+    farmName: name,
+    coins: 180,
+    exp: 0,
+    level: 1,
+    seeds,
+    inv: { feed: 4 },
+    plots: Array.from({length:12}, () => ({ crop:null, plantedAt:0 })),
+    animals: { chicken:2, duck:0, pig:0, sheep:0, goat:0, cow:0 },
+    babies: { chicken:0, duck:0, pig:0, sheep:0, goat:0, cow:0 },
+    animalTimers: {},
+    orders: [],
+    ledger: [ { time: nowStr(), item:'ทุนเริ่มต้นทำฟาร์ม', type:'inc', amount:180 } ],
+    unlockedLessons: 1,
+    report: { title:'', author:'', preface:'', toc:'', obj:'', body:'', suf:'', conclusion:'', bib:'' }
+  };
+}
+
+function nowStr() {
+  return new Date().toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit' });
+}
+
+function profileKey(name, pin) {
+  return `hayday_m1_v2::${name.trim().toLowerCase()}::${pin.trim()}`;
+}
+
+function listSavedProfiles() {
+  const box = document.getElementById('savedProfiles');
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('hayday_m1_v2::'));
+  if (!keys.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<b>ฟาร์มที่บันทึกไว้ในเครื่องนี้:</b><br>' + keys.map(k => {
+    const parts = k.split('::');
+    const nm = parts[1];
+    const hasPin = parts[2] ? '🔒 ' : '';
+    return `<span class="saved-chip" onclick="quickPick('${nm}')">${hasPin}${nm}</span>`;
+  }).join('');
+}
+
+function quickPick(nm) {
+  document.getElementById('loginName').value = nm;
+  document.getElementById('loginPin').focus();
+}
+
+function loginFarm() {
+  const name = document.getElementById('loginName').value.trim();
+  const pin = document.getElementById('loginPin').value.trim();
+  if (!name) return toast('กรุณากรอกชื่อนักเรียนหรือชื่อฟาร์ม');
+  currentUserKey = profileKey(name, pin);
+  const raw = localStorage.getItem(currentUserKey);
+  if (raw) {
+    state = JSON.parse(raw);
+    toast(`ยินดีต้อนรับกลับสู่ฟาร์ม ${state.farmName}!`);
+  } else {
+    state = defaultState(name);
+    ensureOrders();
+    saveState();
+    toast(`สร้างฟาร์มใหม่ "${name}" สำเร็จ!`);
+  }
+  document.getElementById('loginOverlay').style.display = 'none';
+  loadReportFields();
+  renderAll();
+  if (timerId) clearInterval(timerId);
+  timerId = setInterval(() => { renderPlots(); renderAnimals(); }, 500);
+}
+
+function switchUser() {
+  document.getElementById('loginOverlay').style.display = 'flex';
+  listSavedProfiles();
+}
+
+function resetCurrentFarm() {
+  if (!currentUserKey) return;
+  if (!confirm(`ต้องการรีเซ็ตฟาร์ม "${state.farmName}" เพื่อเริ่มเล่นใหม่ทั้งหมดหรือไม่?`)) return;
+  state = defaultState(state.farmName);
+  ensureOrders();
+  saveState();
+  loadReportFields();
+  renderAll();
+  toast('รีเซ็ตฟาร์มเรียบร้อยแล้ว!');
+}
+
+function saveState() {
+  if (currentUserKey && state) localStorage.setItem(currentUserKey, JSON.stringify(state));
+}
+
+function exportSave() {
+  if (!state) return;
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `farm_${state.farmName}.json`;
+  a.click();
+  toast('ดาวน์โหลดไฟล์เซฟแล้ว!');
+}
+
+function importSave(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+      if (!data.farmName) throw new Error('Invalid');
+      state = data;
+      saveState();
+      loadReportFields();
+      renderAll();
+      toast(`นำเข้าฟาร์ม "${state.farmName}" สำเร็จ!`);
+    } catch { toast('ไฟล์เซฟไม่ถูกต้อง'); }
+  };
+  reader.readAsText(file);
+}
+
+function logLedger(item, type, amount) {
+  state.ledger.unshift({ time: nowStr(), item, type, amount });
+  if (state.ledger.length > 60) state.ledger.pop();
+}
+
+function addExp(n) {
+  state.exp += n;
+  const need = state.level * 50;
+  if (state.exp >= need) {
+    state.exp -= need;
+    state.level++;
+    toast(`🎉 เลเวลอัปเป็น Lv.${state.level}!`);
+  }
+}
+
+/* ---------------- GAME ACTIONS ---------------- */
+function ensureOrders() {
+  while (state.orders.length < 3) {
+    const pool = [...CROPS.map(c=>c.id), ...ANIMALS.map(a=>a.prod), ...RECIPES.map(r=>r.id)];
+    const a = pool[Math.floor(Math.random()*pool.length)];
+    const b = pool[Math.floor(Math.random()*pool.length)];
+    const req = {};
+    req[a] = 1 + Math.floor(Math.random()*2);
+    if (b !== a) req[b] = 1;
+    let val = 0;
+    Object.entries(req).forEach(([id,qty]) => val += (ITEM_META[id]?.sell || 10) * qty);
+    state.orders.push({
+      id: Date.now() + Math.random(),
+      customer: ['คุณป้าใจดี','ลุงสมชาย','ร้านค้าชุมชน','โรงเรียนบ้านสวน','ตลาดเช้า'][Math.floor(Math.random()*5)],
+      req,
+      reward: Math.round(val * 1.45),
+      exp: 22
+    });
+  }
+}
+
+function clickPlot(idx) {
+  const p = state.plots[idx];
+  if (!p.crop) {
+    if ((state.seeds[selectedSeed] || 0) <= 0) return toast('เมล็ดพันธุ์หมด! ไปซื้อได้ที่แท็บตลาด');
+    state.seeds[selectedSeed]--;
+    p.crop = selectedSeed;
+    p.plantedAt = Date.now();
+    saveState(); renderAll();
+  } else {
+    const c = CROPS.find(x => x.id === p.crop);
+    const elapsed = (Date.now() - p.plantedAt) / 1000;
+    if (elapsed >= c.growSec) {
+      state.inv[c.id] = (state.inv[c.id] || 0) + 2;
+      p.crop = null; p.plantedAt = 0;
+      addExp(6);
+      toast(`เก็บเกี่ยว ${c.e} ${c.name} +2!`);
+      saveState(); renderAll();
+    } else {
+      toast(`กำลังโต... เหลืออีก ${Math.ceil(c.growSec - elapsed)} วินาที`);
+    }
+  }
+}
+
+function buyAnimal(id) {
+  const a = ANIMALS.find(x => x.id === id);
+  if (state.coins < a.buy) return toast('เหรียญไม่พอ!');
+  state.coins -= a.buy;
+  state.animals[id] = (state.animals[id] || 0) + 1;
+  logLedger(`ซื้อ${a.name} 1 ตัว`, 'exp', a.buy);
+  saveState(); renderAll();
+  toast(`ซื้อ ${a.e} ${a.name} เข้าคอกแล้ว!`);
+}
+
+function breedAnimal(id) {
+  const a = ANIMALS.find(x => x.id === id);
+  if ((state.animals[id] || 0) < 2) return toast(`ต้องมี${a.name}อย่างน้อย 2 ตัวจึงจะผสมพันธุ์ได้`);
+  if ((state.inv.feed || 0) < 1) return toast('ใช้อาหารสัตว์ 1 กระสอบในการดูแลแม่พันธุ์');
+  state.inv.feed--;
+  state.babies[id] = (state.babies[id] || 0) + 1;
+  addExp(12);
+  saveState(); renderAll();
+  toast(`🎉 ได้${a.babyE} ${a.babyName} เพิ่ม 1 ตัว!`);
+}
+
+function sellBaby(id) {
+  const a = ANIMALS.find(x => x.id === id);
+  if ((state.babies[id] || 0) < 1) return;
+  state.babies[id]--;
+  state.coins += a.babySell;
+  logLedger(`ขาย${a.babyName} 1 ตัว`, 'inc', a.babySell);
+  saveState(); renderAll();
+  toast(`ขาย${a.babyName} ได้ +${a.babySell} เหรียญ!`);
+}
+
+function feedAnimal(id) {
+  const a = ANIMALS.find(x => x.id === id);
+  if ((state.animals[id] || 0) <= 0 || state.animalTimers[id]) return;
+  if ((state.inv.feed || 0) <= 0) return toast('ไม่มีอาหารสัตว์! ผลิตได้ที่โรงแปรรูปหรือซื้อในตลาด');
+  state.inv.feed--;
+  state.animalTimers[id] = Date.now();
+  saveState(); renderAll();
+}
+
+function collectAnimal(id) {
+  const a = ANIMALS.find(x => x.id === id);
+  const qty = state.animals[id] || 1;
+  state.inv[a.prod] = (state.inv[a.prod] || 0) + qty;
+  delete state.animalTimers[id];
+  addExp(10);
+  toast(`เก็บ ${a.prodE} ${a.prodName} +${qty}!`);
+  saveState(); renderAll();
+}
+
+function craft(id) {
+  const r = RECIPES.find(x => x.id === id);
+  for (const [k,q] of Object.entries(r.req)) {
+    if ((state.inv[k] || 0) < q) return toast(`วัตถุดิบไม่พอ: ต้องการ ${ITEM_META[k].name}`);
+  }
+  for (const [k,q] of Object.entries(r.req)) state.inv[k] -= q;
+  state.inv[id] = (state.inv[id] || 0) + 1;
+  addExp(12);
+  toast(`ผลิต ${r.e} ${r.name} สำเร็จ!`);
+  saveState(); renderAll();
+}
+
+function deliverOrder(idx) {
+  const o = state.orders[idx];
+  for (const [k,q] of Object.entries(o.req)) {
+    if ((state.inv[k] || 0) < q) return toast(`ของไม่พอส่ง: ขาด ${ITEM_META[k].name}`);
+  }
+  for (const [k,q] of Object.entries(o.req)) state.inv[k] -= q;
+  state.coins += o.reward;
+  logLedger(`ส่งรถออเดอร์ (${o.customer})`, 'inc', o.reward);
+  addExp(o.exp);
+  if (state.unlockedLessons < 10) {
+    state.unlockedLessons++;
+    toast(`ส่งของสำเร็จ +${o.reward} เหรียญ และปลดล็อกบทเรียนที่ ${state.unlockedLessons}!`);
+  } else {
+    toast(`ส่งของสำเร็จ +${o.reward} เหรียญ!`);
+  }
+  state.orders.splice(idx, 1);
+  ensureOrders();
+  saveState(); renderAll();
+}
+
+function buySeed(id) {
+  const c = CROPS.find(x => x.id === id);
+  if (state.coins < c.seedCost) return toast('เหรียญไม่พอ!');
+  state.coins -= c.seedCost;
+  state.seeds[id] = (state.seeds[id] || 0) + 1;
+  logLedger(`ซื้อเมล็ด${c.name}`, 'exp', c.seedCost);
+  saveState(); renderAll();
+}
+
+function buyFeed() {
+  if (state.coins < 6) return toast('เหรียญไม่พอ!');
+  state.coins -= 6;
+  state.inv.feed = (state.inv.feed || 0) + 1;
+  logLedger('ซื้ออาหารสัตว์ 1 กระสอบ', 'exp', 6);
+  saveState(); renderAll();
+}
+
+function sellItem(id) {
+  if ((state.inv[id] || 0) <= 0) return;
+  const m = ITEM_META[id];
+  state.inv[id]--;
+  state.coins += m.sell;
+  logLedger(`ขาย ${m.name} 1 ชิ้น`, 'inc', m.sell);
+  saveState(); renderAll();
+}
+
+/* ---------------- RENDERING ---------------- */
+function openTab(tab) {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tab));
+}
+
+function renderAll() {
+  if (!state) return;
+  document.getElementById('hdrFarmName').textContent = state.farmName;
+  document.getElementById('hdrCoins').textContent = state.coins;
+  document.getElementById('hdrLevel').textContent = state.level;
+  document.getElementById('hdrExp').textContent = `${state.exp}/${state.level*50}`;
+  document.getElementById('hdrLessons').textContent = state.unlockedLessons;
+  renderSeedBar();
+  renderPlots();
+  renderAnimals();
+  renderFactory();
+  renderOrders();
+  renderMarket();
+  renderLedgerAndSufficiency();
+  renderLessons();
+}
+
+function renderSeedBar() {
+  document.getElementById('seedBar').innerHTML = CROPS.map(c =>
+    `<button class="seed-btn ${selectedSeed===c.id?'active':''}" onclick="selectedSeed='${c.id}';renderSeedBar();">${c.e} ${c.name} (${state.seeds[c.id]||0})</button>`
+  ).join('');
+}
+
+function renderPlots() {
+  const el = document.getElementById('plotsGrid');
+  if (!el || !state) return;
+  el.innerHTML = state.plots.map((p, i) => {
+    if (!p.crop) return `<div class="plot" onclick="clickPlot(${i})"><div class="emoji">🟫</div><div class="label">แปลงว่าง</div></div>`;
+    const c = CROPS.find(x => x.id === p.crop);
+    const left = Math.max(0, Math.ceil(c.growSec - (Date.now()-p.plantedAt)/1000));
+    if (left === 0) return `<div class="plot ready" onclick="clickPlot(${i})"><div class="emoji">${c.e}</div><div class="label">เก็บเกี่ยวได้!</div></div>`;
+    return `<div class="plot" onclick="clickPlot(${i})"><div class="emoji">🌱</div><div class="label">${c.name} (${left}วิ)</div></div>`;
+  }).join('');
+}
+
+function renderAnimals() {
+  const pen = document.getElementById('animalPenView');
+  const grid = document.getElementById('animalsGrid');
+  if (!pen || !grid || !state) return;
+
+  const units = [];
+  ANIMALS.forEach(a => {
+    for (let i=0; i<(state.animals[a.id]||0); i++) units.push(`<div class="animal-unit"><div class="a-em">${a.e}</div><div class="a-nm">${a.name} #${i+1}</div></div>`);
+    for (let i=0; i<(state.babies[a.id]||0); i++) units.push(`<div class="animal-unit" style="border-color:#d48806;background:#fffbe6;"><div class="a-em">${a.babyE}</div><div class="a-nm">${a.babyName}</div></div>`);
+  });
+  pen.innerHTML = units.length ? units.join('') : '<span class="muted">คอกยังว่าง ลองซื้อสัตว์ด้านล่างเข้ามาเลี้ยงเลย!</span>';
+
+  grid.innerHTML = ANIMALS.map(a => {
+    const cnt = state.animals[a.id] || 0;
+    const babies = state.babies[a.id] || 0;
+    const t = state.animalTimers[a.id];
+    let action = `<button class="btn-green btn-sm" ${cnt===0?'disabled':''} onclick="feedAnimal('${a.id}')">ให้อาหาร</button>`;
+    if (t) {
+      const left = Math.max(0, Math.ceil(a.timeSec - (Date.now()-t)/1000));
+      action = left === 0
+        ? `<button class="btn-gold btn-sm" onclick="collectAnimal('${a.id}')">เก็บ ${a.prodE} +${cnt}</button>`
+        : `<button class="btn-sm" disabled>${left}วิ</button>`;
+    }
+    return `<div class="item-box">
+      <div class="item-top"><div class="big">${a.e}</div><div><b>${a.name}</b> (${cnt} ตัว • ลูก ${babies})<div class="muted">${a.prodE} ${a.prodName} (ขาย ${a.prodSell}) • ลูกขาย ${a.babySell}🪙</div></div></div>
+      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+        <button class="btn-blue btn-sm" onclick="buyAnimal('${a.id}')">ซื้อ ${a.buy}🪙</button>
+        ${action}
+        <button class="btn-light btn-sm" ${cnt<2?'disabled':''} onclick="breedAnimal('${a.id}')">ผสมพันธุ์</button>
+        <button class="btn-gold btn-sm" ${babies<1?'disabled':''} onclick="sellBaby('${a.id}')">ขายลูก +${a.babySell}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderFactory() {
+  document.getElementById('factoryGrid').innerHTML = RECIPES.map(r => {
+    const reqText = Object.entries(r.req).map(([k,q]) => `${ITEM_META[k].e}${ITEM_META[k].name} x${q}`).join(', ');
+    return `<div class="item-box">
+      <div class="item-top"><div class="big">${r.e}</div><div><b>${r.name}</b> <span class="muted">(${r.mill})</span><div class="muted">ใช้: ${reqText} • ขาย ${r.sell}🪙</div></div></div>
+      <button class="btn-green" onclick="craft('${r.id}')">ผลิต (มี ${state.inv[r.id]||0})</button>
+    </div>`;
+  }).join('');
+}
+
+function renderOrders() {
+  document.getElementById('ordersGrid').innerHTML = state.orders.map((o, i) => {
+    const reqHtml = Object.entries(o.req).map(([k,q]) => {
+      const have = state.inv[k] || 0;
+      return `<div class="${have>=q?'inc':'exp'}">${ITEM_META[k].e} ${ITEM_META[k].name}: ${have}/${q}</div>`;
+    }).join('');
+    return `<div class="item-box">
+      <div><b>🚚 ${o.customer}</b><div style="margin:6px 0;">${reqHtml}</div><div class="muted">รางวัล: 🪙 ${o.reward} | ⭐ ${o.exp} EXP</div></div>
+      <button class="btn-gold" onclick="deliverOrder(${i})">ส่งออเดอร์ชุมชน</button>
+    </div>`;
+  }).join('');
+}
+
+function renderMarket() {
+  document.getElementById('buyGrid').innerHTML =
+    CROPS.map(c => `<div class="item-box"><div class="item-top"><div class="big">${c.e}</div><div><b>เมล็ด${c.name}</b><div class="muted">มี ${state.seeds[c.id]||0}</div></div></div><button class="btn-blue" onclick="buySeed('${c.id}')">ซื้อ ${c.seedCost}🪙</button></div>`).join('')
+    + `<div class="item-box"><div class="item-top"><div class="big">🌾</div><div><b>อาหารสัตว์</b><div class="muted">มี ${state.inv.feed||0}</div></div></div><button class="btn-blue" onclick="buyFeed()">ซื้อ 6🪙</button></div>`;
+
+  const sellKeys = Object.keys(ITEM_META).filter(k => (state.inv[k]||0) > 0);
+  document.getElementById('sellGrid').innerHTML = sellKeys.length
+    ? sellKeys.map(k => `<div class="item-box"><div class="item-top"><div class="big">${ITEM_META[k].e}</div><div><b>${ITEM_META[k].name}</b><div class="muted">ในคลัง: ${state.inv[k]}</div></div></div><button class="btn-gold" onclick="sellItem('${k}')">ขาย +${ITEM_META[k].sell}🪙</button></div>`).join('')
+    : '<p class="muted">ยังไม่มีผลผลิตในคลัง ลองปลูกผักหรือเก็บผลผลิตจากสัตว์ก่อนนะคะ</p>';
+}
+
+function calcSufficiency() {
+  const inc = state.ledger.filter(x=>x.type==='inc').reduce((a,b)=>a+b.amount,0);
+  const exp = state.ledger.filter(x=>x.type==='exp').reduce((a,b)=>a+b.amount,0);
+  const net = inc - exp;
+  const seedReserve = Object.values(state.seeds).reduce((a,b)=>a+b,0);
+  const totalAnimals = Object.values(state.animals).reduce((a,b)=>a+b,0);
+  const modScore = Math.min(100, Math.round((state.coins >= 40 ? 60 : 35) + Math.min(40, totalAnimals*8)));
+  const reaScore = Math.min(100, net >= 0 ? 75 + Math.min(25, Math.round(net/12)) : 35);
+  const immScore = Math.min(100, Math.min(50, seedReserve*3) + Math.min(50, (state.inv.feed||0)*12));
+  const knowScore = Math.round((state.unlockedLessons / 10) * 100);
+  return { inc, exp, net, modScore, reaScore, immScore, knowScore };
+}
+
+function renderLedgerAndSufficiency() {
+  const s = calcSufficiency();
+  document.getElementById('sumInc').textContent = `+${s.inc}`;
+  document.getElementById('sumExp').textContent = `-${s.exp}`;
+  document.getElementById('sumNet').textContent = s.net;
+  document.getElementById('ledgerBody').innerHTML = state.ledger.map(r =>
+    `<tr><td>${r.time}</td><td>${r.item}</td><td>${r.type==='inc'?'รายรับ':'รายจ่าย'}</td><td class="${r.type}">${r.type==='inc'?'+':'-'}${r.amount}</td></tr>`
+  ).join('');
+
+  document.getElementById('sufPanel').innerHTML = `
+    <div><b>ห่วง 1 พอประมาณ (${s.modScore}%)</b> — ลงทุนซื้อสัตว์/เมล็ดพันธุ์ตามกำลัง<div class="meter"><div class="meter-fill" style="width:${s.modScore}%"></div></div></div><br>
+    <div><b>ห่วง 2 มีเหตุผล (${s.reaScore}%)</b> — กำไรสุทธิ ${s.net>=0?'เป็นบวก':'ติดลบ'} และแปรรูปเพิ่มมูลค่า<div class="meter"><div class="meter-fill" style="width:${s.reaScore}%"></div></div></div><br>
+    <div><b>ห่วง 3 มีภูมิคุ้มกัน (${s.immScore}%)</b> — สำรองเมล็ดพันธุ์และอาหารสัตว์ไว้ในคลัง<div class="meter"><div class="meter-fill" style="width:${s.immScore}%"></div></div></div><br>
+    <div><b>2 เงื่อนไข:</b> ความรู้ (บทเรียน ม.1: ${state.unlockedLessons}/10 = ${s.knowScore}%) & คุณธรรม (บันทึกบัญชีจริงอย่างซื่อสัตย์)</div><br>
+    <div class="muted"><b>4 มิติ:</b> • เศรษฐกิจ (วางแผนรายรับ–รายจ่าย) • สังคม (ส่งของให้ชุมชน) • สิ่งแวดล้อม (ปลูกผักหมุนเวียน) • วัฒนธรรม (ภูมิปัญญาการเกษตรไทย)</div>
+  `;
+}
+
+function renderLessons() {
+  document.getElementById('lessonsGrid').innerHTML = LESSONS.map((l, i) => {
+    const unlocked = i < state.unlockedLessons;
+    return `<div class="item-box" style="opacity:${unlocked?1:.55}">
+      <b>${unlocked?'✅':'🔒'} ${l.t}</b>
+      <div class="muted" style="margin-top:4px;">${unlocked ? l.d : 'ส่งออเดอร์รถชุมชนเพิ่มเพื่อปลดล็อกบทนี้'}</div>
+    </div>`;
+  }).join('');
+}
+
+/* ---------------- REPORT ---------------- */
+function loadReportFields() {
+  const r = state.report || {};
+  document.getElementById('rpTitle').value = r.title || '';
+  document.getElementById('rpAuthor').value = r.author || state.farmName || '';
+  document.getElementById('rpPreface').value = r.preface || '';
+  document.getElementById('rpToc').value = r.toc || '';
+  document.getElementById('rpObj').value = r.obj || '';
+  document.getElementById('rpBody').value = r.body || '';
+  document.getElementById('rpSuf').value = r.suf || '';
+  document.getElementById('rpConclusion').value = r.conclusion || '';
+  document.getElementById('rpBib').value = r.bib || '';
+}
+
+function saveReportField() {
+  state.report = {
+    title: document.getElementById('rpTitle').value,
+    author: document.getElementById('rpAuthor').value,
+    preface: document.getElementById('rpPreface').value,
+    toc: document.getElementById('rpToc').value,
+    obj: document.getElementById('rpObj').value,
+    body: document.getElementById('rpBody').value,
+    suf: document.getElementById('rpSuf').value,
+    conclusion: document.getElementById('rpConclusion').value,
+    bib: document.getElementById('rpBib').value
+  };
+  saveState();
+}
+
+function autoFillReport() {
+  const s = calcSufficiency();
+  const bodyTxt = `จากการทดลองบริหาร "${state.farmName}" (เลเวล ${state.level}) พบว่า:\n- รายรับรวม: ${s.inc} เหรียญ\n- รายจ่ายรวม: ${s.exp} เหรียญ\n- กำไรสุทธิ: ${s.net} เหรียญ\n- ความรู้การเขียนรายงานที่ปลดล็อกได้: ${state.unlockedLessons}/10 บท`;
+  const sufTxt = `1. พอประมาณ (${s.modScore}%): ลงทุนซื้อสัตว์และเมล็ดพันธุ์ตามกำลังที่มี\n2. มีเหตุผล (${s.reaScore}%): วางแผนผลิตและแปรรูปเพื่อเพิ่มมูลค่าและให้ได้กำไรสุทธิเป็นบวก\n3. มีภูมิคุ้มกัน (${s.immScore}%): สำรองเมล็ดพันธุ์และอาหารสัตว์ไว้ในคลัง\n4. เงื่อนไขความรู้และคุณธรรม: ศึกษาบทเรียน ม.1 และบันทึกบัญชีจริงอย่างซื่อสัตย์\n5. สมดุล 4 มิติ: เศรษฐกิจ สังคม สิ่งแวดล้อม และวัฒนธรรม`;
+  document.getElementById('rpBody').value = bodyTxt;
+  document.getElementById('rpSuf').value = sufTxt;
+  saveReportField();
+  toast('ดึงสรุปรายรับ–รายจ่ายและเศรษฐกิจพอเพียงใส่รายงานเรียบร้อย!');
+}
+
+function printReport() {
+  saveReportField();
+  const r = state.report;
+  const rows = state.ledger.slice(0, 15).map(x => `<tr><td>${x.time}</td><td>${x.item}</td><td>${x.type==='inc'?'รายรับ':'รายจ่าย'}</td><td>${x.type==='inc'?'+':'-'}${x.amount}</td></tr>`).join('');
+  document.getElementById('printArea').innerHTML = `
+    <div style="text-align:center; padding-top:110px;">
+      <h1 style="font-size:22pt;">${r.title || 'รายงานจากการศึกษาค้นคว้า'}</h1>
+      <p style="margin-top:80px;">จัดทำโดย<br><b>${r.author || state.farmName}</b></p>
+      <p style="margin-top:100px;">บูรณาการรายวิชาภาษาไทย ม.1<br>และหลักปรัชญาเศรษฐกิจพอเพียง</p>
+    </div>
+    <div class="page-break"><h2>คำนำ</h2><p style="white-space:pre-line;">${r.preface}</p></div>
+    <div class="page-break"><h2>สารบัญ</h2><p style="white-space:pre-line;">${r.toc}</p></div>
+    <div class="page-break">
+      <h2>ที่มาและความสำคัญ / วัตถุประสงค์</h2><p style="white-space:pre-line;">${r.obj}</p>
+      <h2>เนื้อหา / ผลการทดลองทำฟาร์ม</h2><p style="white-space:pre-line;">${r.body}</p>
+      <h3>ตารางบันทึกรายรับ–รายจ่าย (15 รายการล่าสุด)</h3>
+      <table><thead><tr><th>เวลา</th><th>รายการ</th><th>ประเภท</th><th>จำนวน</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>
+    <div class="page-break">
+      <h2>การเชื่อมโยงหลักปรัชญาเศรษฐกิจพอเพียง</h2><p style="white-space:pre-line;">${r.suf}</p>
+      <h2>สรุปผลและข้อเสนอแนะ</h2><p style="white-space:pre-line;">${r.conclusion}</p>
+      <h2>บรรณานุกรม</h2><p style="white-space:pre-line;">${r.bib}</p>
+    </div>
+  `;
+  window.print();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+listSavedProfiles();
+</script>
+</body>
+</html>
